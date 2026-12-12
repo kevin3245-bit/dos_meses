@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>10 Rompecabezas de Canciones</title>
+  <style>
+    :root {
+      --bg-gradient: linear-gradient(135deg, #0b0910 0%, #241838 48%, #14121d 100%);
+      --panel-bg: rgba(185, 150, 235, 0.11);
+      --lilac-soft: #dfd0ff;
+      --pink-pastel: #ffb8d9;
+      --sky-pastel: #9be7ff;
+      --ink-dark: #0d0b12;
+      --text-main: #f7f4ff;
+      --text-muted: #c9bfe0;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      padding: 1.75rem 1rem 3.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    header {
+      text-align: center;
+      max-width: 640px;
+    }
+
+    header h1 {
+      font-size: 1.9rem;
+      font-weight: 700;
+      background: linear-gradient(90deg, var(--pink-pastel), var(--lilac-soft), var(--sky-pastel));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.4rem;
+    }
+
+    header p {
+      color: var(--text-muted);
+      font-size: 0.98rem;
+      line-height: 1.5;
+    }
+
+    .levels-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.5rem;
+      max-width: 720px;
+    }
+
+    .lvl-btn {
+      background: rgba(185, 150, 235, 0.12);
+      color: var(--lilac-soft);
+      border: 1px solid rgba(200, 162, 255, 0.3);
+      border-radius: 999px;
+      padding: 0.4rem 0.9rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .lvl-btn.active {
+      background: linear-gradient(90deg, var(--pink-pastel), var(--sky-pastel));
+      color: var(--ink-dark);
+      border-color: transparent;
+    }
+
+    .lvl-btn.completed:not(.active) {
+      border-color: var(--sky-pastel);
+      color: var(--sky-pastel);
+    }
+
+    .game-card {
+      width: 100%;
+      max-width: 500px;
+      background: var(--panel-bg);
+      border: 1px solid rgba(255, 184, 217, 0.35);
+      border-radius: 22px;
+      padding: 1.5rem;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1.1rem;
+    }
+
+    .status-row {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.9rem;
+      color: var(--lilac-soft);
+    }
+
+    .puzzle-grid {
+      display: grid;
+      gap: 6px;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-width: 360px;
+      background: rgba(11, 9, 16, 0.75);
+      padding: 6px;
+      border-radius: 16px;
+      border: 1px solid rgba(155, 231, 255, 0.28);
+    }
+
+    .tile {
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+      user-select: none;
+      touch-action: manipulation;
+    }
+
+    .tile:hover {
+      transform: scale(0.98);
+    }
+
+    .tile.selected {
+      border-color: var(--sky-pastel);
+      box-shadow: 0 0 14px rgba(155, 231, 255, 0.6);
+      transform: scale(0.96);
+    }
+
+    .tile canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .controls {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .secondary-btn {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--lilac-soft);
+      border: 1px solid rgba(200, 162, 255, 0.35);
+      padding: 0.65rem 1.2rem;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .reward-box {
+      width: 100%;
+      background: rgba(11, 9, 16, 0.72);
+      border: 1px solid rgba(255, 184, 217, 0.5);
+      border-radius: 16px;
+      padding: 1.2rem;
+      text-align: center;
+      display: none;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .reward-box.visible {
+      display: flex;
+    }
+
+    .reward-box h2 {
+      font-size: 1.25rem;
+      color: var(--pink-pastel);
+    }
+
+    .reward-box p {
+      font-size: 0.96rem;
+      color: var(--text-main);
+      line-height: 1.5;
+    }
+
+    .song-link {
+      display: inline-block;
+      align-self: center;
+      text-decoration: none;
+      background: linear-gradient(90deg, var(--pink-pastel), var(--sky-pastel));
+      color: var(--ink-dark);
+      padding: 0.7rem 1.5rem;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>10 Rompecabezas de Canciones</h1>
+    <p>Toca dos piezas para intercambiarlas y arma cada portada. Al terminarla se desbloquea el enlace de la canción.</p>
+  </header>
+
+  <nav class="levels-bar" id="levelsBar"></nav>
+
+  <main class="game-card">
+    <div class="status-row">
+      <span id="levelLabel">Nivel 1 de 10</span>
+      <span id="movesLabel">Movimientos: 0</span>
+    </div>
+
+    <div class="puzzle-grid" id="puzzleGrid"></div>
+
+    <div class="controls">
+      <button class="secondary-btn" id="shuffleBtn">Mezclar de nuevo</button>
+      <button class="secondary-btn" id="nextLevelBtn" style="display: none;">Siguiente nivel</button>
+    </div>
+
+    <section class="reward-box" id="rewardBox">
+      <h2 id="songTitle"></h2>
+      <p id="songNote"></p>
+      <a class="song-link" id="songLink" href="#" target="_blank" rel="noopener noreferrer">Abrir canción</a>
+    </section>
+  </main>
+
+  <script>
+    const niveles = [
+      {
+        nivel: 1,
+        size: 2,
+        cancion: 'Contigo (Estar Contigo) - Luis Miguel',
+        dedicatoria: 'Estar contigo se siente especial desde el primer momento y me encanta compartir este camino a tu lado.',
+        url: 'http://www.youtube.com/watch?v=F-m9ULACekw',
+        estilo: 0
+      },
+      {
+        nivel: 2,
+        size: 2,
+        cancion: 'Más - Luis Miguel',
+        dedicatoria: 'Cada día contigo me da ganas de querer más momentos, más risas y más tiempo juntos.',
+        url: 'http://www.youtube.com/watch?v=EOqu6PknZaM',
+        estilo: 1
+      },
+      {
+        nivel: 3,
+        size: 2,
+        cancion: 'La Mitad Que Me Faltaba - Alejandro Fernández',
+        dedicatoria: 'Llegaste a darle un sentido bien bonito a mis días y a completar cosas que no sabía que faltaban.',
+        url: 'http://www.youtube.com/watch?v=8Eaquhm0fCs',
+        estilo: 2
+      },
+      {
+        nivel: 4,
+        size: 3,
+        cancion: 'Motivos - Luis Miguel',
+        dedicatoria: 'Desde aquí el tablero es 3x3: tú eres uno de mis motivos favoritos para sonreír.',
+        url: 'http://www.youtube.com/watch?v=UejnB9xCAAM',
+        estilo: 3
+      },
+      {
+        nivel: 5,
+        size: 3,
+        cancion: 'Sabes Una Cosa - Luis Miguel',
+        dedicatoria: 'Si pudiera resumirlo en algo sencillo: me haces muy feliz y me encanta tenerte cerca.',
+        url: 'http://www.youtube.com/watch?v=UuGrc3vvdMw',
+        estilo: 4
+      },
+      {
+        nivel: 6,
+        size: 3,
+        cancion: 'Verte a Ti - José José',
+        dedicatoria: 'Vamos a la mitad de los 10 niveles; ver cómo me alegras el día siempre vale todo.',
+        url: 'http://www.youtube.com/watch?v=h41Zr34BxK4',
+        estilo: 0
+      },
+      {
+        nivel: 7,
+        size: 3,
+        cancion: 'Como Nube En El Viento - Cristian Castro',
+        dedicatoria: 'A tu lado se siente un cariño suave y sincero que me acompaña en cualquier momento.',
+        url: 'http://www.youtube.com/watch?v=pIlCvCrReNw',
+        estilo: 1
+      },
+      {
+        nivel: 8,
+        size: 3,
+        cancion: 'ALMA DINAMITA - WOS',
+        dedicatoria: 'Un giro con fuerza y energía para recordarte cuánto me gusta tu forma de ser.',
+        url: 'http://www.youtube.com/watch?v=c3aN6Tv4WLA',
+        estilo: 2
+      },
+      {
+        nivel: 9,
+        size: 3,
+        cancion: 'Quiero Morir En Tu Piel - Willie González',
+        dedicatoria: 'Ya casi terminamos los 10 rompecabezas; gracias por cada instante tan tuyo que me regalas.',
+        url: 'http://www.youtube.com/watch?v=IXvWenVMYH4',
+        estilo: 3
+      },
+      {
+        nivel: 10,
+        size: 3,
+        cancion: 'Me Hace Tanto Bien - Alejandro Fernández',
+        dedicatoria: 'Cierre de los 10 niveles: estar contigo me hace tanto bien que ojalá sean muchos meses, años o vidas juntos.',
+        url: 'http://www.youtube.com/watch?v=6r8mlDvfyZI',
+        estilo: 4
+      }
+    ];
+
+    const ART_SIZE = 300;
+    let nivelActualIdx = 0;
+    let piezas = [];
+    let seleccionada = null;
+    let movimientos = 0;
+    let completados = new Set();
+
+    const levelsBar = document.getElementById('levelsBar');
+    const puzzleGrid = document.getElementById('puzzleGrid');
+    const levelLabel = document.getElementById('levelLabel');
+    const movesLabel = document.getElementById('movesLabel');
+    const shuffleBtn = document.getElementById('shuffleBtn');
+    const nextLevelBtn = document.getElementById('nextLevelBtn');
+    const rewardBox = document.getElementById('rewardBox');
+    const songTitle = document.getElementById('songTitle');
+    const songNote = document.getElementById('songNote');
+    const songLink = document.getElementById('songLink');
+
+    function dibujarPortadaCompleta(ctx, nivelObj) {
+      const grad = ctx.createLinearGradient(0, 0, ART_SIZE, ART_SIZE);
+      const paletas = [
+        ['#140d24', '#5b2c83', '#ffb8d9'],
+        ['#0d1224', '#2a4d8f', '#9be7ff'],
+        ['#180b1c', '#7a2e6d', '#ffb8d9'],
+        ['#0e1824', '#39266b', '#9be7ff'],
+        ['#120c1d', '#4f2778', '#dfd0ff']
+      ];
+      const pal = paletas[nivelObj.estilo % paletas.length];
+      grad.addColorStop(0, pal[0]);
+      grad.addColorStop(0.55, pal[1]);
+      grad.addColorStop(1, pal[2]);
+
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, ART_SIZE, ART_SIZE);
+
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+      ctx.lineWidth = 3;
+      [45, 75, 105, 130].forEach((r) => {
+        ctx.beginPath();
+        ctx.arc(150, 145, r, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+
+      ctx.fillStyle = '#0d0b12';
+      ctx.beginPath();
+      ctx.arc(150, 145, 26, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#ffb8d9';
+      ctx.beginPath();
+      ctx.arc(150, 145, 9, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#f7f4ff';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`NIVEL ${nivelObj.nivel}`, 150, 42);
+
+      ctx.fillStyle = '#9be7ff';
+      ctx.font = '600 14px sans-serif';
+      const textoCorto = nivelObj.cancion.length > 30
+        ? nivelObj.cancion.slice(0, 28) + '...'
+        : nivelObj.cancion;
+      ctx.fillText(textoCorto, 150, 276);
+    }
+
+    function crearPiezaCanvas(nivelObj, pieceIndex) {
+      const n = nivelObj.size;
+      const tilePx = ART_SIZE / n;
+      const col = pieceIndex % n;
+      const row = Math.floor(pieceIndex / n);
+
+      const fullCanvas = document.createElement('canvas');
+      fullCanvas.width = ART_SIZE;
+      fullCanvas.height = ART_SIZE;
+      dibujarPortadaCompleta(fullCanvas.getContext('2d'), nivelObj);
+
+      const tileCanvas = document.createElement('canvas');
+      tileCanvas.width = tilePx;
+      tileCanvas.height = tilePx;
+      const tCtx = tileCanvas.getContext('2d');
+      tCtx.drawImage(
+        fullCanvas,
+        col * tilePx,
+        row * tilePx,
+        tilePx,
+        tilePx,
+        0,
+        0,
+        tilePx,
+        tilePx
+      );
+
+      return tileCanvas;
+    }
+
+    function mezclarPiezas(total) {
+      const arr = Array.from({ length: total }, (_, i) => i);
+      do {
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+      } while (arr.every((val, idx) => val === idx));
+      return arr;
+    }
+
+    function estaResuelto() {
+      return piezas.every((val, idx) => val === idx);
+    }
+
+    function renderBarraNiveles() {
+      levelsBar.innerHTML = '';
+      niveles.forEach((lvl, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'lvl-btn';
+        if (idx === nivelActualIdx) btn.classList.add('active');
+        if (completados.has(lvl.nivel)) btn.classList.add('completed');
+        btn.textContent = completados.has(lvl.nivel) ? `✓ ${lvl.nivel}` : `${lvl.nivel}`;
+        btn.addEventListener('click', () => cargarNivel(idx));
+        levelsBar.appendChild(btn);
+      });
+    }
+
+    function renderTablero() {
+      const nivelObj = niveles[nivelActualIdx];
+      const n = nivelObj.size;
+      puzzleGrid.style.gridTemplateColumns = `repeat(${n}, 1fr)`;
+      puzzleGrid.innerHTML = '';
+
+      piezas.forEach((pieceIdx, posIdx) => {
+        const tile = document.createElement('div');
+        tile.className = 'tile';
+        if (seleccionada === posIdx) tile.classList.add('selected');
+
+        const canvas = crearPiezaCanvas(nivelObj, pieceIdx);
+        tile.appendChild(canvas);
+
+        tile.addEventListener('click', () => manejarClickPieza(posIdx));
+        puzzleGrid.appendChild(tile);
+      });
+
+      levelLabel.textContent = `Nivel ${nivelObj.nivel} de ${niveles.length}`;
+      movesLabel.textContent = `Movimientos: ${movimientos}`;
+    }
+
+    function manejarClickPieza(posIdx) {
+      if (estaResuelto()) return;
+
+      if (seleccionada === null) {
+        seleccionada = posIdx;
+        renderTablero();
+        return;
+      }
+
+      if (seleccionada === posIdx) {
+        seleccionada = null;
+        renderTablero();
+        return;
+      }
+
+      [piezas[seleccionada], piezas[posIdx]] = [piezas[posIdx], piezas[seleccionada]];
+      seleccionada = null;
+      movimientos += 1;
+      renderTablero();
+
+      if (estaResuelto()) {
+        const nivelObj = niveles[nivelActualIdx];
+        completados.add(nivelObj.nivel);
+        renderBarraNiveles();
+        songTitle.textContent = `¡Completado! ${nivelObj.cancion}`;
+        songNote.textContent = nivelObj.dedicatoria;
+        songLink.href = nivelObj.url;
+        rewardBox.classList.add('visible');
+        if (nivelActualIdx < niveles.length - 1) {
+          nextLevelBtn.style.display = 'inline-block';
+        }
+      }
+    }
+
+    function cargarNivel(idx) {
+      nivelActualIdx = idx;
+      const nivelObj = niveles[nivelActualIdx];
+      piezas = mezclarPiezas(nivelObj.size * nivelObj.size);
+      seleccionada = null;
+      movimientos = 0;
+      rewardBox.classList.remove('visible');
+      nextLevelBtn.style.display = 'none';
+      renderBarraNiveles();
+      renderTablero();
+    }
+
+    shuffleBtn.addEventListener('click', () => cargarNivel(nivelActualIdx));
+    nextLevelBtn.addEventListener('click', () => {
+      if (nivelActualIdx < niveles.length - 1) {
+        cargarNivel(nivelActualIdx + 1);
+      }
+    });
+
+    cargarNivel(0);
+  </script>
+</body>
+</html>
